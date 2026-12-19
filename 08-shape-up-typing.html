@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Shape Up Typing</title>
+<style>html,body{margin:0;height:100%;background:#1b1b2f;overflow:hidden}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style></head>
+<body><canvas id="c"></canvas><script>
+const W=800,H=450,BY=290,LINE=520,TX=680,KEY='shapeUpTyping.best';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+cv.width=W;cv.height=H;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+addEventListener('resize',fit);fit();
+
+const HOME='sad fall flask salad glass dad lad ask all fad jag lass'.split(' ');
+const WORDS=('the and for you not but are all can had her was one our out day get has him his how man new now old see two way who '+
+'boy did its let put say she too use ask big cat dog end far few got hat job key lot map pen run sun top '+
+'time year work good make look come life word call find give hand high keep last long move name open part play '+
+'read seem show take tell turn walk want week able back book city door face fact girl home idea kind left line '+
+'light house world water music story night plant green happy bridge circle market people school simple '+
+'garden window flower orange purple family friend number office pocket rocket silver spring summer winter '+
+'because between company country example thought another balance blanket chicken kitchen morning picture '+
+'question mountain remember building computer favorite exercise language airplane birthday elephant keyboard '+
+'adventure beautiful different important wonderful chocolate hospital umbrella yesterday').split(' ');
+const COLS=['#ff5e5e','#ff9f43','#ffd23f','#4cd964','#00d4aa','#4dabf7','#7b5cff','#e056fd'];
+
+let best=+localStorage.getItem(KEY)||0;
+let state='title',overAt=0,words,tower,lives,score,time,done,spawnT,correct,typos,combo,startT,shake,newBest,parts,used,flash;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+function reset(){
+  words=[];tower=[];parts=[];used=new Set();lives=3;score=0;time=0;done=0;spawnT=0;
+  correct=0;typos=0;combo=0;startT=0;shake=0;flash=0;newBest=false;state='play';
+}
+function die(){
+  state='over';overAt=performance.now();
+  if(score>best){best=Math.floor(score);newBest=true;localStorage.setItem(KEY,best)}
+}
+function pickWord(){
+  let pool;
+  if(done+words.length<5)pool=HOME;                      // home-row warm-up
+  else{const mx=Math.min(9,4+Math.floor(done/4));pool=WORDS.filter(w=>w.length<=mx&&w.length>=Math.max(3,mx-3))}
+  const fresh=pool.filter(w=>!used.has(w));
+  const w=(fresh.length?fresh:pool)[rnd(0,(fresh.length||pool.length)-1)];
+  used.add(w);return w;
+}
+const speed=()=>45+Math.min(done*3.5,110)+time*.5;
+const wpm=()=>startT&&time>startT?Math.round(correct/5/((time-startT)/60)):0;
+const acc=()=>correct+typos?Math.round(100*correct/(correct+typos)):100;
+const mult=()=>(1+Math.min(wpm(),120)/40)*(1+Math.min(combo,30)/30);
+const active=()=>words.reduce((a,w)=>!a||w.x>a.x?w:a,null);
+function burst(x,y,col){for(let i=0;i<14;i++)parts.push({x,y,vx:(Math.random()-.5)*300,vy:-Math.random()*300,life:.6,col})}
+
+function update(dt){
+  time+=dt;shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+  spawnT-=dt;
+  const last=words.reduce((m,w)=>Math.min(m,w.x),1e9);
+  if(spawnT<=0&&last>-20&&words.length<8){
+    const w=pickWord();words.push({w,x:-50,n:0,col:COLS[w.length%COLS.length]});
+    spawnT=Math.max(.9,2.6-done*.05);
+  }
+  for(const o of words)o.x+=speed()*dt;
+  for(const o of words.filter(o=>o.x>=LINE)){
+    words.splice(words.indexOf(o),1);
+    tower.pop();lives--;combo=0;shake=.4;burst(LINE,BY,'#ff5e5e');
+    if(lives<=0){die();return}
+  }
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=900*dt;q.life-=dt}
+  parts=parts.filter(q=>q.life>0);
+}
+
+function typeKey(k){
+  const a=active();if(!a)return;
+  if(!startT)startT=time;
+  if(k===a.w[a.n]){
+    a.n++;correct++;combo++;
+    if(a.n===a.w.length){
+      words.splice(words.indexOf(a),1);done++;
+      tower.push({n:a.w.length,col:a.col});
+      score+=Math.round(tower.length*a.w.length*mult());
+      burst(a.x,BY-30,a.col);flash=.15;
+    }
+  }else{typos++;combo=0;shake=.3}
+}
+
+function poly(x,y,r,n){
+  ctx.beginPath();
+  if(n>=9)ctx.arc(x,y,r,0,7);
+  else for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;ctx[i?'lineTo':'moveTo'](x+r*Math.cos(a),y+r*Math.sin(a))}
+  ctx.closePath();
+}
+function text(s,x,y,size,col,al){ctx.font='bold '+size+'px sans-serif';ctx.fillStyle=col||'#fff';ctx.textAlign=al||'center';ctx.fillText(s,x,y)}
+function veil(){ctx.fillStyle='rgba(20,20,45,.75)';ctx.fillRect(0,0,W,H)}
+
+function draw(){
+  ctx.fillStyle='#2a2d5a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#3a3f7a';
+  for(let i=-1;i<5;i++){const x=i*200;ctx.beginPath();ctx.moveTo(x,BY+40);ctx.lineTo(x+100,BY-110);ctx.lineTo(x+200,BY+40);ctx.fill()}
+  ctx.fillStyle='#444a8f';ctx.fillRect(0,BY+30,LINE+30,16);       // belt
+  ctx.fillStyle='#2a2d5a';
+  for(let i=0;i<14;i++)ctx.fillRect(((i*40+(time||0)*speed()*.9)%(LINE+30)),BY+34,18,8);
+  ctx.fillStyle='#ffd23f';ctx.fillRect(0,BY+46,W,H-BY-46);
+  ctx.fillStyle='#ff4d6d';ctx.fillRect(LINE,60,4,BY-20);           // danger line
+  text('DANGER',LINE+2,50,14,'#ff4d6d');
+  if(!words){if(state==='title')title();return}
+  ctx.save();
+  if(shake>0)ctx.translate(Math.sin(time*80)*6*shake/.3,0);
+  const sc=Math.min(1,8/Math.max(tower.length,1)),th=30*sc;
+  tower.forEach((t,i)=>{
+    const y=BY+30-th/2-i*th;
+    ctx.fillStyle=t.col;poly(TX,y,th*.62,t.n);ctx.fill();
+    ctx.strokeStyle='#1b1b2f';ctx.lineWidth=2;ctx.stroke();
+  });
+  ctx.restore();
+  const a=active();
+  for(const o of words){
+    const y=BY-4,isA=o===a;
+    ctx.fillStyle=o.col;poly(o.x,y,26,o.w.length);ctx.fill();
+    ctx.strokeStyle=isA?'#fff':'#1b1b2f';ctx.lineWidth=isA?4:2;ctx.stroke();
+    ctx.font='bold 20px monospace';ctx.textAlign='left';
+    const tw=ctx.measureText(o.w).width,cw=tw/o.w.length;
+    for(let i=0;i<o.w.length;i++){
+      ctx.fillStyle=i<o.n?'#4cd964':(isA?'#fff':'#9a9dd0');
+      ctx.fillText(o.w[i],o.x-tw/2+i*cw,y-40);
+    }
+  }
+  for(const q of parts){ctx.fillStyle=q.col;ctx.fillRect(q.x,q.y,6,6)}
+  if(flash>0){ctx.fillStyle='rgba(255,255,255,'+flash+')';ctx.fillRect(0,0,W,H)}
+  if(state!=='title'){
+    text('Score '+Math.floor(score),16,30,24,'#fff','left');
+    text('Best '+best,16,56,16,'#cfd2ff','left');
+    text('WPM '+wpm()+'   Acc '+acc()+'%',W-16,30,20,'#fff','right');
+    text('x'+mult().toFixed(2)+(combo>1?'   combo '+combo:''),W-16,54,16,'#ffd23f','right');
+    for(let i=0;i<3;i++){ctx.fillStyle=i<lives?'#ff5e5e':'#444a8f';ctx.beginPath();ctx.arc(W-30-i*28,80,9,0,7);ctx.fill()}
+  }
+  if(state==='over'){
+    veil();text('GAME OVER',W/2,150,56,'#ff5e5e');
+    text('Score '+Math.floor(score)+'   Tower '+tower.length+'   '+wpm()+' WPM   '+acc()+'%',W/2,205,24);
+    text(newBest?'New best!':'Best '+best,W/2,245,22,'#ffd23f');
+    text('Space / Enter to restart',W/2,310,24);
+  }
+}
+function title(){
+  veil();text('SHAPE UP TYPING',W/2,130,56,'#00d4aa');
+  text('Type each word before it crosses the line. Longer word = more sides.',W/2,185,18);
+  text('Finished words stack your tower. Score = tower × WPM bonus.',W/2,211,18);
+  text('Desktop keyboard only',W/2,245,20,'#ff9f43');
+  text('Press Space / Enter to start',W/2,300,24,'#ffd23f');
+  text('Best '+best,W/2,340,20);
+}
+
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const go=e.code==='Space'||e.code==='Enter';
+  if(state==='play'){
+    if(e.key.length===1){e.preventDefault();const k=e.key.toLowerCase();if(k>='a'&&k<='z')typeKey(k)}
+  }else if(go){
+    e.preventDefault();
+    if(!e.repeat&&(state==='title'||performance.now()-overAt>200))reset();
+  }
+});
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(state==='play')update(dt);
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Shape Up Typing</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Type words before they reach the danger line and build the tallest tower. Faster typing multiplies your score.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Type the letters of the front word (the one with the white outline)</li><li>A wrong key is a typo: it breaks your combo and makes the tower shake</li><li>Each finished word stacks its shape: 3 letters = triangle, 4 = square ... 9+ = circle</li><li>A word that crosses the line costs a life and the top shape (3 lives)</li><li>Desktop keyboard only</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>

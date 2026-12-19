@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Letter Gym</title>
+<style>html,body{margin:0;height:100%;background:#1b1b2f;overflow:hidden;touch-action:none}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style></head>
+<body><canvas id="c"></canvas><script>
+const W=800,H=450,G=220,PX=200,KEY='letterGym.best';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+cv.width=W;cv.height=H;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+addEventListener('resize',fit);fit();
+
+const HOME='sad fall flask salad glass dad ask all lad jag flag slash shall half hall gas has add fad dash lass'.split(' ');
+const WORDS='the and for are but not you any can had her was one our out day get him his how man new now old see two way who boy did its let put say she too use that with have this will your from they know want been good much some time very when come here just like long make many over such take than them well were work year back call city each even find give hand high keep last life line live look move name need next open part plan play read real room same seem show side tell turn used walk week word world write about after again great house large learn never other place plant point right small sound spell still study their there these thing think three water where which would people'.split(' ');
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.slice().sort(()=>Math.random()-.5);
+
+let best=+localStorage.getItem(KEY)||0;
+let state='title',overAt=0,p,obs,dist,wallX,time,txt,pos,bad,streak,correct,wrong,t0,genX,stumble,flash,newBest,score;
+const R=s=>12+s*1.6;
+const speedOf=s=>70+s*25;
+
+function addWords(n,src){for(let i=0;i<n;i++)txt+=pick(src)+' '}
+function reset(){
+  p={sides:3,rot:0};obs=[];dist=0;wallX=-220;time=0;score=0;
+  txt='';shuffle(HOME).forEach(w=>txt+=w+' ');addWords(10,WORDS);
+  pos=0;bad=new Set();streak=0;correct=0;wrong=0;t0=0;genX=700;stumble=0;flash=0;newBest=false;state='play';
+}
+function die(){
+  state='over';overAt=performance.now();score=Math.floor(dist/10);
+  if(score>best){best=score;newBest=true;localStorage.setItem(KEY,best)}
+}
+function wpm(){return t0?Math.round(correct/5/Math.max((performance.now()-t0)/60000,1/60)):0}
+function acc(){return correct+wrong?Math.round(100*correct/(correct+wrong)):100}
+
+function type(k){
+  if(pos>txt.length-40)addWords(10,WORDS);
+  if(!t0)t0=performance.now();
+  if(k===txt[pos]){
+    pos++;correct++;streak++;
+    if(streak%10===0&&p.sides<12)p.sides++;
+  }else{
+    wrong++;bad.add(pos);streak=0;flash=.2;
+    if(p.sides>3)p.sides--;
+  }
+}
+
+function genObs(){
+  const kind=Math.random()<.5?'gap':'block';
+  const need=rnd(3,Math.min(12,4+Math.floor(time/10)));
+  obs.push({k:kind,x:genX,w:kind==='gap'?30+need*6:26,need,hit:false});
+  genX+=Math.max(260,520-time*3)+rnd(0,200);
+}
+
+function update(dt){
+  time+=dt;
+  stumble=Math.max(0,stumble-dt);flash=Math.max(0,flash-dt);
+  const dx=speedOf(p.sides)*(stumble>0?.3:1)*dt;
+  dist+=dx;p.rot+=dx/R(p.sides);
+  wallX+=Math.min(100+time*3,420)*dt;
+  while(genX<dist+W)genObs();
+  for(const o of obs)if(!o.hit&&dist>=o.x){o.hit=true;if(p.sides<o.need)stumble=1.2}
+  obs=obs.filter(o=>o.x+o.w-dist>-PX-50);
+  score=Math.floor(dist/10);
+  if(dist-wallX<R(p.sides))die();
+}
+
+function poly(x,y,r,n,rot){
+  ctx.beginPath();
+  if(n>=12)ctx.arc(x,y,r,0,7);
+  else for(let i=0;i<n;i++){const a=rot+i*2*Math.PI/n;ctx[i?'lineTo':'moveTo'](x+r*Math.cos(a),y+r*Math.sin(a))}
+  ctx.closePath();
+}
+function text(s,x,y,size,col,al){ctx.font='bold '+size+'px sans-serif';ctx.fillStyle=col||'#fff';ctx.textAlign=al||'center';ctx.fillText(s,x,y)}
+function veil(){ctx.fillStyle='rgba(20,20,45,.75)';ctx.fillRect(0,0,W,H)}
+
+function drawTyping(){
+  ctx.fillStyle='#14142b';ctx.fillRect(0,300,W,H-300);
+  ctx.font='bold 30px monospace';ctx.textAlign='left';
+  const cw=ctx.measureText('m').width,y=370;
+  ctx.fillStyle=flash>0?'#ff5e5e':'#ffd23f';ctx.fillRect(W/2-2,y-30,cw+4,38);
+  for(let i=Math.max(0,pos-Math.ceil(W/2/cw)-1);i<Math.min(txt.length,pos+Math.ceil(W/2/cw)+2);i++){
+    const x=W/2+(i-pos)*cw;
+    ctx.fillStyle=i===pos?'#14142b':i<pos?(bad.has(i)?'#ff5e5e':'#4cd964'):'#8a8fc7';
+    ctx.fillText(txt[i]===' '?(bad.has(i)&&i<pos?'_':' '):txt[i],x,y);
+  }
+  text('streak '+streak%10+'/10',W/2,415,16,'#cfd2ff');
+}
+
+function draw(){
+  ctx.fillStyle='#2a2d5a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#3a3f7a';
+  for(let i=-1;i<6;i++){const x=i*200-((dist||0)*.2)%200;ctx.beginPath();ctx.moveTo(x,G);ctx.lineTo(x+100,G-120);ctx.lineTo(x+200,G);ctx.fill()}
+  ctx.fillStyle='#ffd23f';ctx.fillRect(0,G,W,60);
+  ctx.fillStyle='#f4a623';
+  for(let i=0;i<14;i++)ctx.fillRect(i*80-((dist||0)%80),G+30,40,8);
+  if(p){
+    for(const o of obs){
+      const x=PX+o.x-dist;
+      if(x<-120||x>W+120)continue;
+      if(o.k==='gap'){ctx.fillStyle='#14142b';ctx.fillRect(x,G,o.w,60)}
+      else{ctx.fillStyle='#7b5cff';ctx.fillRect(x,G-o.need*2-8,o.w,o.need*2+8)}
+      text('≥'+o.need,x+o.w/2,o.k==='gap'?G-14:G-o.need*2-18,16,o.hit?'#8a8fc7':'#fff');
+    }
+    const r=R(p.sides),y=G-r;
+    ctx.fillStyle=stumble>0?'#ff8c42':'#00d4aa';poly(PX,y,r,p.sides,p.rot);ctx.fill();
+    ctx.strokeStyle='#00725d';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(PX+r*.3,y-r*.2,4,0,7);ctx.fill();
+    const wx=PX-(dist-wallX);
+    ctx.fillStyle='#c1121f';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(wx,0);
+    for(let y2=0;y2<=G+60;y2+=20)ctx.lineTo(wx+(y2%40?14:0),y2);
+    ctx.lineTo(0,G+60);ctx.fill();
+    text('WALL',Math.max(wx-60,30),100,22,'#ffd6d6');text('OF SHAME',Math.max(wx-60,30),126,22,'#ffd6d6');
+    drawTyping();
+  }
+  if(state!=='title'){
+    text('Score '+score,16,30,24,'#fff','left');
+    text('Best '+best,16,52,16,'#cfd2ff','left');
+    text('Sides '+p.sides,W-16,30,24,'#fff','right');
+    text(wpm()+' WPM · '+acc()+'%',W-16,52,16,'#cfd2ff','right');
+  }
+  if(state==='title'){
+    veil();text('LETTER GYM',W/2,130,56,'#00d4aa');
+    text('Type the words to roll. 10 correct letters in a row = +1 side = faster.',W/2,180,18);
+    text('A typo costs a side. Outrun the Wall of Shame!',W/2,206,18);
+    text('Desktop keyboard only',W/2,240,18,'#ff8c42');
+    text('Press Space / Enter to start',W/2,300,24,'#ffd23f');
+    text('Best '+best,W/2,340,20);
+  }else if(state==='over'){
+    veil();text('GAME OVER',W/2,130,56,'#ff5e5e');
+    text('Score '+score,W/2,185,32);
+    text(wpm()+' WPM · '+acc()+'% accuracy',W/2,220,20,'#cfd2ff');
+    text(newBest?'New best!':'Best '+best,W/2,255,22,'#ffd23f');
+    text('Space / Enter to restart',W/2,320,24);
+  }
+}
+
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;
+  if(state==='play'){
+    if(k.length===1){e.preventDefault();type(k)}
+  }else if(k===' '||k==='Enter'){
+    e.preventDefault();
+    if(state==='title'||performance.now()-overAt>200)reset();
+  }
+});
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(state==='play')update(dt);
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Letter Gym</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Roll as far as you can and stay ahead of the red Wall of Shame. Score is distance.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Type the words at the bottom (desktop keyboard only)</li><li>Every 10 correct letters in a row adds a side: more sides = faster</li><li>A typo drops a side and resets your streak</li><li>Gaps and blocks marked ≥N slow you down if you have fewer sides</li><li>If the wall touches you, it's over</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>
