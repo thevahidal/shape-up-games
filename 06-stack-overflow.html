@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Stack Overflow</title>
+<style>html,body{margin:0;height:100%;background:#1b1b2f;overflow:hidden;touch-action:none}canvas{display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+const W = 480, H = 720, GROUND_SCREEN_Y = 600, KEY = 'shapeup-stack-best';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c'];
+let scale = 1, offX = 0, offY = 0;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+  scale = Math.min(cv.width / W, cv.height / H);
+  offX = (cv.width - W * scale) / 2; offY = (cv.height - H * scale) / 2;
+}
+addEventListener('resize', resize); resize();
+
+// ---- shapes: vertex lists recentred on their centroid
+function centered(pts) {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
+    const f = x0 * y1 - x1 * y0;
+    a += f; cx += (x0 + x1) * f; cy += (y0 + y1) * f;
+  }
+  a /= 2; cx /= 6 * a; cy /= 6 * a;
+  return pts.map(p => [p[0] - cx, p[1] - cy]);
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function makeShape(n) {
+  const kinds = ['box', 'triangle', 'trapezoid', 'circle'];
+  const k = kinds[Math.floor(Math.random() * kinds.length)];
+  let pts;
+  if (k === 'box') {
+    const w = rnd(60, 120), h = rnd(26, 60);
+    pts = [[0, 0], [w, 0], [w, h], [0, h]];
+  } else if (k === 'triangle') {
+    const w = rnd(70, 120), h = rnd(50, 80), flip = Math.random() < Math.min(0.5, n * 0.02);
+    pts = flip ? [[0, 0], [w, 0], [w / 2, h]] : [[0, h], [w, h], [w / 2, 0]];
+  } else if (k === 'trapezoid') {
+    const w = rnd(80, 120), h = rnd(30, 55), t = rnd(25, w * 0.6), s = (w - t) / 2;
+    pts = Math.random() < 0.3 ? [[0, 0], [w, 0], [w - s, h], [s, h]] : [[s, 0], [w - s, 0], [w, h], [0, h]];
+  } else {
+    const r = rnd(24, 36);
+    pts = [];
+    for (let i = 0; i < 16; i++) pts.push([Math.cos(i * Math.PI / 8) * r, Math.sin(i * Math.PI / 8) * r]);
+  }
+  return { v: centered(pts), x: W / 2, y: 0, color: COLORS[Math.floor(Math.random() * COLORS.length)], rot: 0 };
+}
+const wv = p => p.v.map(q => [q[0] + p.x, q[1] + p.y]);
+
+// ---- SAT overlap for convex polygons (touching does not count)
+function overlap(a, b, dy) {
+  for (const poly of [a, b]) {
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      const nx = q[1] - p[1], ny = p[0] - q[0], len = Math.hypot(nx, ny);
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+      for (const v of a) { const d = (v[0] * nx + (v[1] + dy) * ny) / len; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+      for (const v of b) { const d = (v[0] * nx + v[1] * ny) / len; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+      if (a1 <= b0 + 0.05 || b1 <= a0 + 0.05) return false;
+    }
+  }
+  return true;
+}
+
+// ---- game state
+let state = 'title', best = +localStorage.getItem(KEY) || 0;
+let tower, cur, falling, tipping, score, lives, placed, camTop, t, spawnIn, msg, msgT, overAt, lockUntil = 0;
+
+function reset() {
+  tower = [{ x: W / 2, y: 30, v: [[-130, -30], [130, -30], [130, 30], [-130, 30]], color: '#3d405b', ground: true }];
+  tipping = []; falling = null; score = 0; lives = 3; placed = 0;
+  camTop = GROUND_SCREEN_Y * -1; t = 0; msg = ''; msgT = 0; overAt = 0;
+  spawnPiece();
+}
+function spawnPiece() { cur = makeShape(placed); cur.x = W / 2; cur.y = camTop + 110; }
+function towerTop() { let m = 0; for (const p of tower) for (const v of wv(p)) m = Math.min(m, v[1]); return m; }
+function height() { return Math.floor(-towerTop() / 10); }
+function say(s) { msg = s; msgT = 1; }
+
+function start() { reset(); state = 'play'; }
+function drop() {
+  if (state === 'title' || state === 'over') {
+    if (performance.now() < lockUntil) return;
+    start(); return;
+  }
+  if (cur && !falling && !overAt) { falling = cur; falling.vy = 0; cur = null; }
+}
+
+function loseLife() {
+  lives--;
+  if (lives <= 0) { overAt = 0.9; }
+}
+
+function land(p) {
+  const verts = wv(p);
+  const bottom = Math.max(...verts.map(v => v[1]));
+  const bs = verts.filter(v => v[1] > bottom - 3).map(v => v[0]);
+  const bx0 = Math.min(...bs), bx1 = Math.max(...bs);
+  const sup = tower.filter(s => overlap(verts, wv(s), 3));
+  let sx = [];
+  for (const s of sup) for (const v of wv(s)) if (Math.abs(v[1] - bottom) < 6) sx.push(v[0]);
+  const s0 = sx.length ? Math.min(...sx) : bx0, s1 = sx.length ? Math.max(...sx) : bx1;
+  const i0 = Math.max(bx0, s0), i1 = Math.min(bx1, s1);
+  const stable = i0 <= i1 && p.x >= i0 && p.x <= i1;
+  if (stable) {
+    tower.push(p); placed++;
+    const half = Math.max(1, (i1 - i0) / 2), ratio = 1 - Math.abs(p.x - (i0 + i1) / 2) / half;
+    const bonus = ratio > 0.7 ? 5 : 1;
+    score += bonus; say(bonus > 1 ? 'PERFECT +5' : 'Balanced +1');
+  } else {
+    const dir = i0 > i1 ? (p.x < bx0 ? -1 : 1) : (p.x < i0 ? -1 : 1);
+    const px = dir < 0 ? (isFinite(i0) && i0 <= i1 ? i0 : bx0) : (i0 <= i1 ? i1 : bx1);
+    p.tip = { dir, px, py: bottom, ox: px, oy: bottom, w: 0, vy: 0, a: 0, life: 0 };
+    tipping.push(p);
+    loseLife(); say('Off balance!');
+  }
+}
+
+function update(dt) {
+  t += dt;
+  if (msgT > 0) msgT -= dt;
+  const top = towerTop();
+  const target = Math.min(-GROUND_SCREEN_Y, top - 380);
+  camTop += (target - camTop) * Math.min(1, dt * 3);
+
+  if (cur) {
+    const speed = Math.min(1.6 + placed * 0.07, 4.8);
+    cur.x = W / 2 + Math.sin(t * speed) * 170;
+    cur.y = camTop + 110;
+  } else if (!falling && !overAt && state === 'play') {
+    spawnIn -= dt; if (spawnIn <= 0) spawnPiece();
+  }
+
+  if (falling) {
+    const p = falling;
+    p.vy += 1800 * dt;
+    let move = p.vy * dt, hit = false;
+    while (move > 0 && !hit) {
+      const step = Math.min(move, 3); move -= step;
+      p.y += step;
+      const vs = wv(p);
+      if (tower.some(s => overlap(vs, wv(s), 0))) {
+        let lo = p.y - step, hi = p.y;
+        for (let i = 0; i < 6; i++) {
+          const mid = (lo + hi) / 2; p.y = mid;
+          if (tower.some(s => overlap(wv(p), wv(s), 0))) hi = mid; else lo = mid;
+        }
+        p.y = lo; hit = true;
+      }
+    }
+    if (hit) { falling = null; land(p); spawnIn = 0.45; }
+    else if (p.y > 300) { falling = null; loseLife(); say('Missed!'); spawnIn = 0.45; }
+  }
+
+  for (const p of tipping) {
+    const k = p.tip;
+    k.life += dt; k.w += dt * 6; k.a += k.dir * k.w * dt;
+    k.vy += 1400 * dt; k.py += k.vy * dt; k.px += k.dir * 60 * dt;
+  }
+  tipping = tipping.filter(p => p.tip.life < 1.6);
+
+  if (overAt > 0) {
+    overAt -= dt;
+    if (overAt <= 0) {
+      state = 'over'; lockUntil = performance.now() + 350;
+      const total = score + height();
+      if (total > best) { best = total; localStorage.setItem(KEY, best); }
+    }
+  }
+}
+const total = () => score + height();
+
+// ---- drawing
+function poly(verts, color) {
+  ctx.beginPath(); verts.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1]));
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke();
+}
+function text(s, x, y, size, color, align) {
+  ctx.font = `bold ${size}px system-ui, sans-serif`; ctx.fillStyle = color || '#fff';
+  ctx.textAlign = align || 'center'; ctx.fillText(s, x, y);
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1b1b2f'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(scale, 0, 0, scale, offX, offY);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#2b2d52'); sky.addColorStop(1, '#f9a66c');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  ctx.save(); ctx.translate(0, -camTop);
+  ctx.fillStyle = '#3d405b'; ctx.fillRect(-500, 0, 1500, 800);
+  for (const p of tower) poly(wv(p), p.color);
+  for (const p of tipping) {
+    const k = p.tip;
+    ctx.save(); ctx.translate(k.px, k.py); ctx.rotate(k.a);
+    poly(p.v.map(v => [v[0] + p.x - k.ox, v[1] + p.y - k.oy]), p.color);
+    ctx.restore();
+  }
+  const hold = cur || falling;
+  if (hold) {
+    if (cur) {
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W / 2, camTop); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+    }
+    poly(wv(hold), hold.color);
+  }
+  ctx.restore(); ctx.restore();
+
+  ctx.setTransform(scale, 0, 0, scale, offX, offY);
+  if (state !== 'title') {
+    text(String(total()), 20, 52, 44, '#fff', 'left');
+    text('BEST ' + best, W - 20, 36, 20, '#ffe', 'right');
+    text('height ' + height(), 20, 76, 16, '#ffe', 'left');
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.arc(W - 30 - i * 30, 64, 10, 0, 7);
+      ctx.fillStyle = i < lives ? '#ff595e' : 'rgba(255,255,255,.2)'; ctx.fill();
+    }
+    if (msgT > 0 && state === 'play') { ctx.globalAlpha = Math.min(1, msgT * 2); text(msg, W / 2, 190, 28, '#fff'); ctx.globalAlpha = 1; }
+  }
+  text('Space / tap = drop', W / 2, H - 14, 16, 'rgba(255,255,255,.8)');
+  if (state === 'title') panel('STACK OVERFLOW', 'Build the tallest tower.', 'Tap or press Space to start');
+  if (state === 'over') panel('TOWER DOWN', 'Score ' + total(), 'Space / Enter / tap to retry');
+}
+function panel(title, sub, hint) {
+  ctx.fillStyle = 'rgba(20,20,40,.75)'; ctx.fillRect(0, 0, W, H);
+  text(title, W / 2, 270, 46, '#ffca3a');
+  text(sub, W / 2, 330, 28, '#fff');
+  if (state === 'over') text('Best ' + best, W / 2, 372, 22, '#8ac926');
+  text(hint, W / 2, 440, 20, '#fff');
+}
+
+// ---- input + loop
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) drop(); }
+});
+cv.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
+
+reset(); state = 'title';
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (state !== 'over' || tipping.length) update(dt);
+  draw(); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

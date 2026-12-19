@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Boing Level Up</title>
+<style>
+html,body{margin:0;height:100%;background:#12202e;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+</style></head><body>
+<canvas id="c"></canvas>
+<script>
+const KEY = 'boingLevelUp.best', WORLD = 3000, MAXSIDES = 12;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const COLORS = ['#ff5d73', '#ffd166', '#06d6a0', '#4cc9f0', '#c77dff', '#ff9f1c', '#80ed99', '#f72585', '#48bfe3', '#e9c46a'];
+let w, h, state = 'title', best = +localStorage.getItem(KEY) || 0;
+let player, things, t, score, cam, target, spawnT;
+
+function resize() {
+  const d = window.devicePixelRatio || 1;
+  w = innerWidth; h = innerHeight; cv.width = w * d; cv.height = h * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const sidesOf = mass => Math.min(MAXSIDES, 3 + Math.floor(mass / 80));
+const radiusOf = (sides, mass) => 12 + sides * 2.5 + Math.sqrt(mass || 0) * 1.2;
+
+function start() {
+  player = { x: WORLD / 2, y: WORLD / 2, mass: 0, sides: 3, r: radiusOf(3, 0), rot: 0 };
+  things = []; t = 0; score = 0; spawnT = 0;
+  cam = { x: player.x, y: player.y }; target = { x: player.x, y: player.y };
+  for (let i = 0; i < 80; i++) spawn('pellet');
+  state = 'play';
+}
+
+function end() {
+  state = 'over';
+  if (score > best) { best = score; localStorage.setItem(KEY, best); }
+}
+
+// pellets: always edible; prey: fewer sides than player; hunter: more sides
+function spawn(kind) {
+  let x, y, tries = 0;
+  do { x = rand(30, WORLD - 30); y = rand(30, WORLD - 30); tries++; }
+  while (Math.hypot(x - player.x, y - player.y) < 600 && tries < 20);
+  let sides = 2;
+  if (kind === 'prey') sides = Math.max(3, Math.floor(rand(3, Math.max(3.01, player.sides))));
+  if (kind === 'hunter') sides = Math.min(MAXSIDES + 1, player.sides + 1 + Math.floor(Math.random() * 2));
+  things.push({ kind, x, y, sides, r: kind === 'pellet' ? 7 : radiusOf(sides, 0), rot: Math.random() * 6, a: rand(0, 6.28) });
+}
+
+function update(dt) {
+  if (state !== 'play') return;
+  t += dt;
+  // movement: keys override pointer
+  let dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+  let dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  if (!dx && !dy && pointerOn) {
+    const mx = target.x - w / 2, my = target.y - h / 2, d = Math.hypot(mx, my);
+    if (d > 8) { dx = mx / d; dy = my / d; }
+  }
+  const len = Math.hypot(dx, dy) || 1, sp = Math.max(150, 240 - player.sides * 6);
+  player.x = Math.max(0, Math.min(WORLD, player.x + dx / len * sp * dt));
+  player.y = Math.max(0, Math.min(WORLD, player.y + dy / len * sp * dt));
+  player.rot += dt * 1.5;
+  player.sides = sidesOf(player.mass);
+  player.r += (radiusOf(player.sides, player.mass) - player.r) * Math.min(1, dt * 8);
+  cam.x += (player.x - cam.x) * Math.min(1, dt * 6);
+  cam.y += (player.y - cam.y) * Math.min(1, dt * 6);
+
+  // keep the arena stocked; hunters get more numerous over time
+  spawnT -= dt;
+  if (spawnT <= 0) {
+    spawnT = 0.15;
+    const c = { pellet: 0, prey: 0, hunter: 0 };
+    things.forEach(o => c[o.kind]++);
+    if (c.pellet < 120) spawn('pellet');
+    if (c.prey < 15) spawn('prey');
+    if (c.hunter < Math.min(25, 3 + t / 12)) spawn('hunter');
+  }
+
+  const hunterSpeed = Math.min(260, 70 + t * 1.5);
+  for (const o of things) {
+    o.rot += dt;
+    if (o.kind === 'hunter') {
+      const a = Math.atan2(player.y - o.y, player.x - o.x);
+      o.x += Math.cos(a) * hunterSpeed * dt; o.y += Math.sin(a) * hunterSpeed * dt;
+    } else if (o.kind === 'prey') {
+      const d = Math.hypot(player.x - o.x, player.y - o.y);
+      if (d < 250) o.a = Math.atan2(o.y - player.y, o.x - player.x);   // flee
+      else if (Math.random() < dt) o.a += rand(-1, 1);
+      o.x = Math.max(0, Math.min(WORLD, o.x + Math.cos(o.a) * 80 * dt));
+      o.y = Math.max(0, Math.min(WORLD, o.y + Math.sin(o.a) * 80 * dt));
+    }
+  }
+
+  for (const o of things) {
+    if (Math.hypot(o.x - player.x, o.y - player.y) > o.r + player.r * 0.85) continue;
+    if (o.sides < player.sides) {
+      o.dead = true; player.mass += o.kind === 'pellet' ? 3 : o.sides * 4;
+      score = Math.floor(player.mass);
+    } else if (o.sides > player.sides) { end(); return; }
+  }
+  things = things.filter(o => !o.dead);
+  // hunters that fell behind far away are recycled nearer
+  for (const o of things) if (o.kind === 'hunter' && Math.hypot(o.x - player.x, o.y - player.y) > 1800) o.dead = true;
+  things = things.filter(o => !o.dead);
+}
+
+function poly(x, y, r, sides, rot, color) {
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) {
+    const a = rot + i * Math.PI * 2 / sides;
+    i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+function text(s, x, y, size, color, align) {
+  ctx.fillStyle = color; ctx.font = `bold ${size}px sans-serif`;
+  ctx.textAlign = align || 'center'; ctx.fillText(s, x, y);
+}
+
+function drawWorld() {
+  const ox = w / 2 - cam.x, oy = h / 2 - cam.y;
+  ctx.fillStyle = '#12202e'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#182b3d'; ctx.fillRect(ox, oy, WORLD, WORLD);
+  ctx.strokeStyle = '#223a52'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let g = 0; g <= WORLD; g += 60) {
+    ctx.moveTo(ox + g, oy); ctx.lineTo(ox + g, oy + WORLD);
+    ctx.moveTo(ox, oy + g); ctx.lineTo(ox + WORLD, oy + g);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#ff5d73'; ctx.lineWidth = 4; ctx.strokeRect(ox, oy, WORLD, WORLD);
+  for (const o of things) {
+    const sx = o.x + ox, sy = o.y + oy;
+    if (sx < -60 || sy < -60 || sx > w + 60 || sy > h + 60) continue;
+    if (o.sides === 2) { ctx.beginPath(); ctx.arc(sx, sy, o.r, 0, 7); ctx.fillStyle = COLORS[(o.sides + Math.floor(o.x)) % 10]; ctx.fill(); continue; }
+    // edible shapes are green-ish and calm; dangerous ones are red-ish
+    const danger = o.sides > player.sides;
+    poly(sx, sy, o.r, o.sides, o.rot, danger ? '#ff5d73' : COLORS[o.sides % 10]);
+    if (danger) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+  }
+  if (state !== 'over') {
+    const sq = 1 + Math.sin(performance.now() / 150) * 0.05;   // boing wobble
+    poly(player.x + ox, player.y + oy, player.r * sq, player.sides, player.rot, '#4cc9f0');
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  }
+}
+
+function draw() {
+  if (state === 'title') {
+    cam = cam || { x: WORLD / 2, y: WORLD / 2 };
+    ctx.fillStyle = '#12202e'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) poly(w / 2 + (i - 3.5) * 60, h / 2 - 110, 18 + i * 2, i + 3, performance.now() / 1000 + i, COLORS[i]);
+    text('BOING LEVEL UP', w / 2, h / 2 - 30, 44, '#fff');
+    text('Eat shapes with fewer sides. Avoid shapes with more.', w / 2, h / 2 + 10, 18, '#9ec5e0');
+    text('Best: ' + best, w / 2, h / 2 + 50, 22, '#ffd166');
+    text('Press Space / Enter / Tap to start', w / 2, h / 2 + 100, 20, '#fff');
+    hint(); return;
+  }
+  drawWorld();
+  text('Mass ' + score, 16, 34, 26, '#fff', 'left');
+  text('Best ' + best, 16, 58, 16, '#9ec5e0', 'left');
+  text('Sides ' + player.sides, w - 16, 34, 20, '#4cc9f0', 'right');
+  if (state === 'over') {
+    ctx.fillStyle = 'rgba(5,10,20,.75)'; ctx.fillRect(0, 0, w, h);
+    text('GAME OVER', w / 2, h / 2 - 40, 48, '#ff5d73');
+    text('Mass ' + score, w / 2, h / 2 + 5, 28, '#fff');
+    text(score >= best && score > 0 ? 'New best!' : 'Best ' + best, w / 2, h / 2 + 40, 22, '#ffd166');
+    text('Space / Enter / Tap to retry', w / 2, h / 2 + 90, 20, '#fff');
+  }
+  hint();
+}
+
+function hint() { text('Move: mouse / touch / WASD / arrows   Red outlined shapes will eat you', w / 2, h - 14, 14, '#7a9cb8'); }
+
+const keys = {};
+let pointerOn = false;
+addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
+  keys[e.key] = true;
+  if (state !== 'play' && !e.repeat && (e.key === ' ' || e.key === 'Enter')) start();
+});
+addEventListener('keyup', e => keys[e.key] = false);
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  target.x = e.clientX; target.y = e.clientY; pointerOn = true;
+  if (state !== 'play') start();
+});
+cv.addEventListener('pointermove', e => { target = target || {}; target.x = e.clientX; target.y = e.clientY; if (e.pointerType === 'mouse') pointerOn = true; });
+cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointerOn = false; });
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+cam = { x: WORLD / 2, y: WORLD / 2 }; target = { x: 0, y: 0 };
+requestAnimationFrame(loop);
+</script></body></html>

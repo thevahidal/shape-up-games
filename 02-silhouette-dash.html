@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Silhouette Dash</title>
+<style>html,body{margin:0;height:100%;background:#14202e;overflow:hidden;touch-action:none}
+canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style></head>
+<body><canvas id="c"></canvas><script>
+const W=800,H=450,PX=150,CY=165,KEY='silhouetteDash.best';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+cv.width=W;cv.height=H;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+addEventListener('resize',fit);fit();
+
+const SHAPES=['triangle','square','circle','star','plus'];
+const COLORS=['#ff6b6b','#4dabf7','#ffd43b','#b197fc','#51cf66'];
+const SPAWN_X=W+60,SPAWN_DIST=SPAWN_X-PX;
+const BTN={x0:30,y:345,w:140,h:85,gap:10};
+
+let best=+localStorage.getItem(KEY)||0;
+let state='title',overAt=0,walls,shape,pop,score,streak,passed,speed,newBest,msgs,parts;
+
+function reset(){
+  walls=[];shape=1;pop=0;score=0;streak=0;passed=0;speed=300;newBest=false;msgs=[];parts=[];state='play';
+}
+function die(){
+  state='over';overAt=performance.now();
+  if(score>best){best=score;newBest=true;localStorage.setItem(KEY,best)}
+}
+const mult=()=>1+Math.min(streak,10)*.5;
+function setShape(i){if(state==='play'&&i!==shape){shape=i;pop=1}}
+
+// shape outline path centered at (cx,cy), size s
+function shapePath(n,cx,cy,s){
+  ctx.beginPath();
+  const pts=[];
+  if(n==='triangle')for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3;pts.push([s*1.1*Math.cos(a),s*1.1*Math.sin(a)+s*.2])}
+  else if(n==='square')pts.push([-s,-s],[s,-s],[s,s],[-s,s]);
+  else if(n==='star')for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.45:s*1.1;pts.push([r*Math.cos(a),r*Math.sin(a)])}
+  else if(n==='plus'){const b=s*.35;pts.push([-b,-s],[b,-s],[b,-b],[s,-b],[s,b],[b,b],[b,s],[-b,s],[-b,b],[-s,b],[-s,-b],[-b,-b])}
+  if(n==='circle')ctx.arc(cx,cy,s,0,7);
+  else pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](cx+q[0],cy+q[1]));
+  ctx.closePath();
+}
+function text(s,x,y,size,col,al){ctx.font='bold '+size+'px sans-serif';ctx.fillStyle=col||'#fff';ctx.textAlign=al||'center';ctx.fillText(s,x,y)}
+
+function spawn(){
+  const n=Math.min(5,3+Math.floor(passed/6));
+  let i;do{i=Math.floor(Math.random()*n)}while(i===walls.last&&n>1);
+  walls.last=i;
+  walls.push({x:SPAWN_X,shape:i,matchDist:null,done:false});
+}
+
+function update(dt){
+  speed=Math.min(300+passed*14,800);
+  pop=Math.max(0,pop-dt*5);
+  const last=walls[walls.length-1];
+  const gap=speed*Math.max(1,1.8-passed*.02);
+  if(!last||last.x<=SPAWN_X-gap)spawn();
+  for(const w of walls){
+    w.x-=speed*dt;
+    if(w.done)continue;
+    if(w.shape===shape){if(w.matchDist===null)w.matchDist=w.x-PX}else w.matchDist=null;
+    if(w.x<=PX){
+      w.done=true;
+      if(w.shape!==shape){die();return}
+      const q=(w.matchDist||0)/SPAWN_DIST,perfect=q>=.45;
+      streak=perfect?streak+1:0;
+      const pts=Math.round((10+q*40)*mult());
+      score+=pts;passed++;
+      msgs.push({t:1,txt:(perfect?'PERFECT ':'')+'+'+pts});
+      for(let i=0;i<12;i++)parts.push({x:PX,y:CY,vx:(Math.random()-.3)*400,vy:(Math.random()-.5)*400,life:.5,col:COLORS[shape]});
+    }
+  }
+  walls=Object.assign(walls.filter(w=>w.x>-80),{last:walls.last});
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}
+  parts=parts.filter(q=>q.life>0);
+  for(const m of msgs)m.t-=dt*1.2;
+  msgs=msgs.filter(m=>m.t>0);
+}
+
+function drawWall(w){
+  ctx.save();
+  ctx.fillStyle=COLORS[w.shape];ctx.globalAlpha=w.done?.5:1;
+  ctx.beginPath();ctx.rect(w.x-25,0,50,345);
+  shapePath(w.shape,w.x,CY,34);
+  ctx.fill('evenodd');
+  ctx.restore();
+}
+
+function draw(){
+  ctx.fillStyle='#14202e';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#1c2d42';                         // speed lines
+  const t=performance.now()/1000;
+  for(let i=0;i<8;i++)ctx.fillRect(((i*170-t*(speed||300)*.8)%W+W)%W,40+i*37%280,60,4);
+  if(walls)for(const w of walls)drawWall(w);
+  if(state!=='title'){
+    const s=28*(1+pop*.35);
+    ctx.fillStyle=COLORS[shape];shapePath(SHAPES[shape],PX,CY,s);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+    for(const q of parts){ctx.fillStyle=q.col;ctx.fillRect(q.x,q.y,6,6)}
+    for(const m of msgs)text(m.txt,PX+90,CY-50-(1-m.t)*40,22,'#fff');
+    drawButtons();
+    text('Score '+score,16,32,26,'#fff','left');
+    text('Best '+best,16,56,16,'#9fb3c8','left');
+    text('x'+mult().toFixed(1)+(streak?'  streak '+streak:''),W-16,32,26,'#ffd43b','right');
+  }
+  if(state==='title'){
+    veil();text('SILHOUETTE DASH',W/2,130,54,'#4dabf7');
+    text('Morph into the shape of the cutout before the wall hits you.',W/2,180,20);
+    text('Keys 1-5 or tap the buttons. Match early for more points.',W/2,208,20);
+    text('Perfect matches in a row build a multiplier.',W/2,236,20);
+    text('Space / Enter / Tap to start',W/2,300,26,'#ffd43b');
+    text('Best '+best,W/2,340,20);
+  }else if(state==='over'){
+    veil();text('GAME OVER',W/2,150,56,'#ff6b6b');
+    text('Score '+score,W/2,205,32);
+    text(newBest?'New best!':'Best '+best,W/2,245,22,'#ffd43b');
+    text('Space / Enter / Tap to restart',W/2,310,24);
+  }
+}
+function drawButtons(){
+  SHAPES.forEach((n,i)=>{
+    const x=BTN.x0+i*(BTN.w+BTN.gap);
+    ctx.fillStyle=i===shape?COLORS[i]:'#25384f';
+    ctx.fillRect(x,BTN.y,BTN.w,BTN.h);
+    ctx.fillStyle=i===shape?'#14202e':COLORS[i];
+    shapePath(n,x+BTN.w/2,BTN.y+38,22);ctx.fill();
+    text(i+1,x+14,BTN.y+22,18,i===shape?'#14202e':'#9fb3c8','left');
+  });
+}
+function veil(){ctx.fillStyle='rgba(10,18,28,.8)';ctx.fillRect(0,0,W,H)}
+
+function start(){if(state==='title'||performance.now()-overAt>200)reset()}
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state!=='play')start()}
+  else if(/^Digit[1-5]$/.test(e.code)||/^Numpad[1-5]$/.test(e.code))setShape(+e.code.slice(-1)-1);
+});
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(state!=='play')return start();
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  if(y>=BTN.y){const i=Math.floor((x-BTN.x0)/(BTN.w+BTN.gap));if(i>=0&&i<5)setShape(i)}
+});
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(state==='play')update(dt);
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>
