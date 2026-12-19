@@ -128,7 +128,7 @@ function draw(){
     veil();text('POLYGON GYM RUN',W/2,150,56,'#00d4aa');
     text('Grab +/- to change your sides. Squeeze under ≤ gates, smash ≥ walls.',W/2,200,18);
     text('Score = distance × sides',W/2,226,18);
-    text('Press Space / Up / Tap to jump and start',W/2,290,24,'#ffd23f');
+    text('Press Space / W / F / J / Tap to jump and start',W/2,290,24,'#ffd23f');
     text('Best '+best,W/2,330,20);
   }else if(state==='over'){
     veil();text('GAME OVER',W/2,160,56,'#ff5e5e');
@@ -144,7 +144,7 @@ function action(){
   else if(performance.now()-overAt>200||state==='title')reset();
 }
 addEventListener('keydown',e=>{
-  if(['Space','ArrowUp','KeyW','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)action()}
+  if(['Space','ArrowUp','KeyW','KeyF','KeyJ','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)action()}
 });
 cv.addEventListener('pointerdown',e=>{e.preventDefault();action()});
 
@@ -158,7 +158,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Polygon Gym Run</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Roll as far as you can. Your score is distance × your number of sides, so stay big without getting stuck.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Space / Up / tap: jump</li><li>Green + pickups add a side, red − pickups remove one</li><li>Tunnel gates need few sides to squeeze through; breakable walls need many sides to smash</li><li>Wrong shape at a gate ends the run</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Space / W / F / J / tap: jump</li><li>Green + pickups add a side, red − pickups remove one</li><li>Tunnel gates need few sides to squeeze through; breakable walls need many sides to smash</li><li>Wrong shape at a gate ends the run</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

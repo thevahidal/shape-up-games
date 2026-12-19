@@ -58,7 +58,7 @@ function update(dt) {
     const kinds = Math.min(4, 2 + Math.floor(t / 15));
     pegs.push({ x: 40 + Math.random() * (W - 80), y: -30, shape: Math.floor(Math.random() * kinds), spin: Math.random() * 6, v: speed * (0.85 + Math.random() * 0.3) });
   }
-  const dir = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+  const dir = (keys.ArrowRight || keys.d || keys.l ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.j ? 1 : 0);
   catcher.x += dir * 420 * dt;
   catcher.x = Math.max(catcher.w / 2, Math.min(W - catcher.w / 2, catcher.x));
   for (const p of pegs) {
@@ -130,7 +130,7 @@ function draw() {
   hint();
 }
 
-function hint() { text('Move: arrows / mouse / drag   Change shape: Space / click / tap', W / 2, H - 12, 13, '#8c82b8'); }
+function hint() { text('Move: A D / J L / mouse   Change shape: Space / W / S / tap', W / 2, H - 12, 13, '#8c82b8'); }
 
 const keys = {};
 addEventListener('keydown', e => {
@@ -138,7 +138,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.key] = true;
   if (state !== 'play') { if (e.key === ' ' || e.key === 'Enter') start(); return; }
-  if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Enter') cycle();
+  if ([' ', 'ArrowUp', 'ArrowDown', 'Enter', 'w', 's', 'i', 'k'].includes(e.key)) cycle();
 });
 addEventListener('keyup', e => keys[e.key] = false);
 
@@ -166,7 +166,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Shape Sorter Apocalypse</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Catch every falling peg in the hole of the same shape. Build combos for a bigger score and keep your 3 lives.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Move the catcher: arrows / mouse / drag</li><li>Change its shape: Space / Up / Down / tap</li><li>Match the peg's shape or lose a life</li><li>Waves get faster and add new shapes</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Move the catcher: A / D or J / L (arrows, mouse and drag work too)</li><li>Change its shape: Space, W / S, I / K or tap</li><li>Match the peg's shape or lose a life</li><li>Waves get faster and add new shapes</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

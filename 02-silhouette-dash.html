@@ -107,7 +107,7 @@ function draw(){
   if(state==='title'){
     veil();text('SILHOUETTE DASH',W/2,130,54,'#4dabf7');
     text('Morph into the shape of the cutout before the wall hits you.',W/2,180,20);
-    text('Keys 1-5 or tap the buttons. Match early for more points.',W/2,208,20);
+    text('Keys A S D F J (or 1-5), or tap. Match early for more points.',W/2,208,20);
     text('Perfect matches in a row build a multiplier.',W/2,236,20);
     text('Space / Enter / Tap to start',W/2,300,26,'#ffd43b');
     text('Best '+best,W/2,340,20);
@@ -131,9 +131,11 @@ function drawButtons(){
 function veil(){ctx.fillStyle='rgba(10,18,28,.8)';ctx.fillRect(0,0,W,H)}
 
 function start(){if(state==='title'||performance.now()-overAt>200)reset()}
+const HOME=['KeyA','KeyS','KeyD','KeyF','KeyJ'];
 addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state!=='play')start()}
+  else if(HOME.includes(e.code))setShape(HOME.indexOf(e.code));
   else if(/^Digit[1-5]$/.test(e.code)||/^Numpad[1-5]$/.test(e.code))setShape(+e.code.slice(-1)-1);
 });
 cv.addEventListener('pointerdown',e=>{
@@ -153,7 +155,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Silhouette Dash</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Match every wall's cutout before it hits you. Faster matches score more and perfect streaks raise your multiplier.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Keys 1–5 or tap the on-screen buttons: morph into that shape</li><li>Pick the shape that fits the hole in the wall</li><li>Wrong shape ends the run</li><li>New shapes unlock as you survive</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Keys A S D F J (or 1–5) or tap the on-screen buttons: morph into that shape</li><li>Pick the shape that fits the hole in the wall</li><li>Wrong shape ends the run</li><li>New shapes unlock as you survive</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

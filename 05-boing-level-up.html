@@ -53,8 +53,8 @@ function update(dt) {
   if (state !== 'play') return;
   t += dt;
   // movement: keys override pointer
-  let dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
-  let dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  let dx = (keys.ArrowRight || keys.d || keys.l ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.j ? 1 : 0);
+  let dy = (keys.ArrowDown || keys.s || keys.k ? 1 : 0) - (keys.ArrowUp || keys.w || keys.i ? 1 : 0);
   if (!dx && !dy && pointerOn) {
     const mx = target.x - w / 2, my = target.y - h / 2, d = Math.hypot(mx, my);
     if (d > 8) { dx = mx / d; dy = my / d; }
@@ -173,7 +173,7 @@ function draw() {
   hint();
 }
 
-function hint() { text('Move: mouse / touch / WASD / arrows   Red outlined shapes will eat you', w / 2, h - 14, 14, '#7a9cb8'); }
+function hint() { text('Move: mouse / touch / WASD / IJKL / arrows   Red outlined shapes will eat you', w / 2, h - 14, 14, '#7a9cb8'); }
 
 const keys = {};
 let pointerOn = false;
@@ -201,7 +201,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Boing Level Up</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Eat your way up. Absorb shapes with fewer sides than you to grow; touch a shape with more sides and it's over. Score is your mass.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Move: mouse / touch / WASD / arrows</li><li>Shapes with fewer sides than you are food</li><li>Red-outlined shapes with more sides hunt you</li><li>You gain a side as your mass grows</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Move: mouse / touch / WASD / IJKL / arrows</li><li>Shapes with fewer sides than you are food</li><li>Red-outlined shapes with more sides hunt you</li><li>You gain a side as your mass grows</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

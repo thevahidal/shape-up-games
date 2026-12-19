@@ -135,7 +135,7 @@ function draw() {
     shape(i, x + 30, BAR_Y + 28, 14, i === form ? '#fff' : FORMS[i].color);
     text(FORMS[i].name, x + 88, BAR_Y + 33, 15, i === form ? '#fff' : '#ccd');
   }
-  text('Left/Right: lane   Up/Down/Space: shape   or swipe / tap', W / 2, H - 14, 13, 'rgba(255,255,255,.7)');
+  text('A D / J L: lane   W S / I K / Space: shape   or swipe / tap', W / 2, H - 14, 13, 'rgba(255,255,255,.7)');
 
   if (state !== 'title') {
     text(Math.floor(dist) + ' m', 20, 52, 44, '#fff', 'left');
@@ -169,10 +169,10 @@ addEventListener('keydown', e => {
   const k = e.code;
   if (['Space', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) e.preventDefault();
   if (e.repeat) return;
-  if (k === 'ArrowLeft' || k === 'KeyA') act(() => setLane(-1));
-  else if (k === 'ArrowRight' || k === 'KeyD') act(() => setLane(1));
-  else if (k === 'ArrowUp' || k === 'KeyW') act(() => setForm(form + 1));
-  else if (k === 'ArrowDown' || k === 'KeyS') act(() => setForm(form - 1));
+  if (k === 'ArrowLeft' || k === 'KeyA' || k === 'KeyJ') act(() => setLane(-1));
+  else if (k === 'ArrowRight' || k === 'KeyD' || k === 'KeyL') act(() => setLane(1));
+  else if (k === 'ArrowUp' || k === 'KeyW' || k === 'KeyI') act(() => setForm(form + 1));
+  else if (k === 'ArrowDown' || k === 'KeyS' || k === 'KeyK') act(() => setForm(form - 1));
   else if (k === 'Space') act(() => setForm(form + 1));
   else if (k === 'Enter') act(() => {});
   else if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3') act(() => setForm(+k.slice(-1) - 1));
@@ -213,7 +213,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Shape Shifter Sprint</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Run as far as you can through three lanes. Take the right form for each obstacle; score is distance.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Left / Right (swipe or tap sides): change lane</li><li>Up / Down / Space / 1-3: switch form</li><li>Circle rolls over bumps, triangle slides under bars, square smashes walls</li><li>Wrong form ends the run; speed keeps rising</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>A / D or J / L (or swipe / tap sides): change lane</li><li>W / S or I / K / Space / 1-3: switch form</li><li>Circle rolls over bumps, triangle slides under bars, square smashes walls</li><li>Wrong form ends the run; speed keeps rising</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

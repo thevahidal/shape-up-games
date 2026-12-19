@@ -140,7 +140,7 @@ function draw(){
     veil();text('TETRIS',W/2,200,54,'#4dd2ff');text('YOU ARE THE BLOCK',W/2,245,28,'#ffd43b');
     text('Steer the falling piece into the gaps.',W/2,300,16);
     text('Fill a row to clear it. The stack keeps rising!',W/2,324,16);
-    text('◀ ▶ move   ▲ rotate   ▼ soft drop   Space drop',W/2,360,14,'#b9a8d6');
+    text('A D / J L move   W / I rotate   S / K soft drop   Space drop',W/2,360,14,'#b9a8d6');
     text('or use the on-screen buttons',W/2,380,14,'#b9a8d6');
     text('Space / Enter / Tap to start',W/2,440,22,'#ffd43b');
     text('Best '+best,W/2,480,18);
@@ -154,7 +154,7 @@ function draw(){
 function veil(){ctx.fillStyle='rgba(20,12,34,.82)';ctx.fillRect(0,0,W,H)}
 
 function start(){if(state==='title'||performance.now()-overAt>200)reset()}
-const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',ArrowUp:'rot',KeyW:'rot'};
+const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',ArrowUp:'rot',KeyW:'rot',KeyJ:'left',KeyL:'right',KeyK:'down',KeyI:'rot'};
 addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code==='Enter'||KEYS[e.code])e.preventDefault();
   if(state!=='play'){if(!e.repeat&&(e.code==='Space'||e.code==='Enter'))start();return}
@@ -184,7 +184,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Tetris: You Are The Block</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Steer the falling piece into the stack and complete rows to clear them. Don't let the stack reach the top.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Left / Right (A / D): move, Up: rotate, Down: soft drop, Space: hard drop</li><li>On touch: use the on-screen buttons</li><li>Full rows clear; back-to-back clears build a combo</li><li>Garbage rows keep rising, faster over time</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Move: A / D or J / L. Rotate: W or I. Soft drop: S or K. Hard drop: Space (arrow keys work too)</li><li>On touch: use the on-screen buttons</li><li>Full rows clear; back-to-back clears build a combo</li><li>Garbage rows keep rising, faster over time</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');
