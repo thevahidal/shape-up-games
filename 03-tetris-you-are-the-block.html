@@ -181,4 +181,16 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-</script></body></html>
+</script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Tetris: You Are The Block</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Steer the falling piece into the stack and complete rows to clear them. Don't let the stack reach the top.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Left / Right (A / D): move, Up: rotate, Down: soft drop, Space: hard drop</li><li>On touch: use the on-screen buttons</li><li>Full rows clear; back-to-back clears build a combo</li><li>Garbage rows keep rising, faster over time</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>

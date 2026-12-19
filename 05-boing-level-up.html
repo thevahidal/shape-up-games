@@ -198,4 +198,16 @@ function loop(now) {
 }
 cam = { x: WORLD / 2, y: WORLD / 2 }; target = { x: 0, y: 0 };
 requestAnimationFrame(loop);
-</script></body></html>
+</script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Boing Level Up</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Eat your way up. Absorb shapes with fewer sides than you to grow; touch a shape with more sides and it's over. Score is your mass.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Move: mouse / touch / WASD / arrows</li><li>Shapes with fewer sides than you are food</li><li>Red-outlined shapes with more sides hunt you</li><li>You gain a side as your mass grows</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>

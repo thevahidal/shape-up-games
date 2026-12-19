@@ -150,4 +150,16 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-</script></body></html>
+</script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Silhouette Dash</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Match every wall's cutout before it hits you. Faster matches score more and perfect streaks raise your multiplier.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Keys 1–5 or tap the on-screen buttons: morph into that shape</li><li>Pick the shape that fits the hole in the wall</li><li>Wrong shape ends the run</li><li>New shapes unlock as you survive</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>

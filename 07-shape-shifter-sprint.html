@@ -210,4 +210,16 @@ function loop(now) {
   draw(); requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-</script></body></html>
+</script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Shape Shifter Sprint</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Run as far as you can through three lanes. Take the right form for each obstacle; score is distance.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Left / Right (swipe or tap sides): change lane</li><li>Up / Down / Space / 1-3: switch form</li><li>Circle rolls over bumps, triangle slides under bars, square smashes walls</li><li>Wrong form ends the run; speed keeps rising</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>

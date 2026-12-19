@@ -155,4 +155,16 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-</script></body></html>
+</script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
+<div style="max-width:440px"><h2 style="margin:0 0 8px">Polygon Gym Run</h2>
+<p style="margin:0 0 12px"><b>Goal:</b> Roll as far as you can. Your score is distance × your number of sides, so stay big without getting stuck.</p>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Space / Up / tap: jump</li><li>Green + pickups add a side, red − pickups remove one</li><li>Tunnel gates need few sides to squeeze through; breakable walls need many sides to smash</li><li>Wrong shape at a gate ends the run</li></ul>
+<button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
+<script>
+(function(){var o=document.getElementById('howto');
+function close(){o.remove();removeEventListener('keydown',k,true)}
+function k(e){e.stopImmediatePropagation();if(e.key==='Enter'){e.preventDefault();close()}}
+addEventListener('keydown',k,true);
+document.getElementById('howto-go').onclick=close;})();
+</script>
+</body></html>
