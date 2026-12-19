@@ -30,14 +30,14 @@ const mult=()=>1+Math.min(streak,10)*.5;
 function setShape(i){if(state==='play'&&i!==shape){shape=i;pop=1}}
 
 // shape outline path centered at (cx,cy), size s
-function shapePath(n,cx,cy,s){
-  ctx.beginPath();
+function shapePath(n,cx,cy,s,keep){
+  if(!keep)ctx.beginPath();
   const pts=[];
   if(n==='triangle')for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3;pts.push([s*1.1*Math.cos(a),s*1.1*Math.sin(a)+s*.2])}
   else if(n==='square')pts.push([-s,-s],[s,-s],[s,s],[-s,s]);
   else if(n==='star')for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.45:s*1.1;pts.push([r*Math.cos(a),r*Math.sin(a)])}
   else if(n==='plus'){const b=s*.35;pts.push([-b,-s],[b,-s],[b,-b],[s,-b],[s,b],[b,b],[b,s],[-b,s],[-b,b],[-s,b],[-s,-b],[-b,-b])}
-  if(n==='circle')ctx.arc(cx,cy,s,0,7);
+  if(n==='circle'){ctx.moveTo(cx+s,cy);ctx.arc(cx,cy,s,0,7)}
   else pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](cx+q[0],cy+q[1]));
   ctx.closePath();
 }
@@ -51,7 +51,7 @@ function spawn(){
 }
 
 function update(dt){
-  speed=Math.min(300+passed*14,800);
+  speed=Math.min(220+passed*10,650);
   pop=Math.max(0,pop-dt*5);
   const last=walls[walls.length-1];
   const gap=speed*Math.max(1,1.8-passed*.02);
@@ -81,8 +81,8 @@ function update(dt){
 function drawWall(w){
   ctx.save();
   ctx.fillStyle=COLORS[w.shape];ctx.globalAlpha=w.done?.5:1;
-  ctx.beginPath();ctx.rect(w.x-25,0,50,345);
-  shapePath(w.shape,w.x,CY,34);
+  ctx.beginPath();ctx.rect(w.x-40,0,80,345);
+  shapePath(SHAPES[w.shape],w.x,CY,34,true);
   ctx.fill('evenodd');
   ctx.restore();
 }
