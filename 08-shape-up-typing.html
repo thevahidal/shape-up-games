@@ -120,7 +120,7 @@ function draw(){
     const tw=ctx.measureText(o.w).width,cw=tw/o.w.length;
     for(let i=0;i<o.w.length;i++){
       ctx.fillStyle=i<o.n?'#4cd964':(isA?'#fff':'#9a9dd0');
-      ctx.fillText(o.w[i],o.x-tw/2+i*cw,y-40);
+      ctx.fillText(o.w[i].toUpperCase(),o.x-tw/2+i*cw,y-40);
     }
   }
   for(const q of parts){ctx.fillStyle=q.col;ctx.fillRect(q.x,q.y,6,6)}
@@ -169,7 +169,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Shape Up Typing</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Type words before they reach the danger line and build the tallest tower. Faster typing multiplies your score.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Type the letters of the front word (the one with the white outline)</li><li>A wrong key is a typo: it breaks your combo and makes the tower shake</li><li>Each finished word stacks its shape: 3 letters = triangle, 4 = square ... 9+ = circle</li><li>A word that crosses the line costs a life and the top shape (3 lives)</li><li>Desktop keyboard only</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Type the letters of the front word (the one with the white outline)</li><li>A wrong key is a typo: it breaks your combo and makes the tower shake</li><li>Each finished word stacks its shape: 3 letters = triangle, 4 = square ... 9+ = circle</li><li>A word that crosses the line costs a life and the top shape (3 lives)</li><li>Desktop keyboard only</li><li>Letters are shown in capitals; no need to hold Shift</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

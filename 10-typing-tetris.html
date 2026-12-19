@@ -111,7 +111,7 @@ function draw(){
         if(!v)return;
         const x=GX+(piece.x+c)*C,y=GY+(piece.y+r)*C;
         cell(x,y,piece.c);
-        if(first){first=false;ctx.fillStyle='#fff';ctx.fillRect(x+4,y+4,C-8,C-8);text(piece.ch,x+C/2,y+C/2+7,20,'#222')}
+        if(first){first=false;ctx.fillStyle='#fff';ctx.fillRect(x+4,y+4,C-8,C-8);text(piece.ch.toUpperCase(),x+C/2,y+C/2+7,20,'#222')}
       }));
     }
   }
@@ -121,7 +121,7 @@ function draw(){
     text('Lv '+level,GX+COLS*C,30,20,'#ffd43b','right');
     text('Next',GX+COLS*C-34,58,14,'#b9a8d6','right');
     ctx.fillStyle='#fff';ctx.fillRect(GX+COLS*C-28,40,28,24);
-    text(nextCh,GX+COLS*C-14,59,19,'#222');
+    text(nextCh.toUpperCase(),GX+COLS*C-14,59,19,'#222');
     if(combo>1)text('Combo x'+combo,W/2,GY+ROWS*C+26,18,'#ffd43b');
     else text('Rows to next level: '+(5-rows%5),W/2,GY+ROWS*C+26,14,'#b9a8d6');
     const p=pool();
@@ -164,7 +164,7 @@ requestAnimationFrame(loop);
 </script><div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Typing Tetris</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Score as high as you can by clearing rows. Don't let the stack reach the top.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Each falling block sweeps left and right and shows a letter</li><li>Type that letter to drop the block into the column it is over</li><li>A wrong key makes the block fall 2 rows and breaks your combo</li><li>Every 5 rows cleared is a new level: faster, with more letters</li><li>Desktop keyboard only</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Each falling block sweeps left and right and shows a letter</li><li>Type that letter to drop the block into the column it is over</li><li>A wrong key makes the block fall 2 rows and breaks your combo</li><li>Every 5 rows cleared is a new level: faster, with more letters</li><li>Desktop keyboard only</li><li>Letters are shown in capitals; no need to hold Shift</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');

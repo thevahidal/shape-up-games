@@ -84,7 +84,7 @@ function drawTyping(){
   for(let i=Math.max(0,pos-Math.ceil(W/2/cw)-1);i<Math.min(txt.length,pos+Math.ceil(W/2/cw)+2);i++){
     const x=W/2+(i-pos)*cw;
     ctx.fillStyle=i===pos?'#14142b':i<pos?(bad.has(i)?'#ff5e5e':'#4cd964'):'#8a8fc7';
-    ctx.fillText(txt[i]===' '?(bad.has(i)&&i<pos?'_':' '):txt[i],x,y);
+    ctx.fillText(txt[i]===' '?(bad.has(i)&&i<pos?'_':' '):txt[i].toUpperCase(),x,y);
   }
   text('streak '+streak%10+'/10',W/2,415,16,'#cfd2ff');
 }
@@ -159,7 +159,7 @@ requestAnimationFrame(loop);
 <div id="howto" style="position:fixed;inset:0;z-index:99;background:rgba(10,10,20,.92);color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box">
 <div style="max-width:440px"><h2 style="margin:0 0 8px">Letter Gym</h2>
 <p style="margin:0 0 12px"><b>Goal:</b> Roll as far as you can and stay ahead of the red Wall of Shame. Score is distance.</p>
-<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Type the words at the bottom (desktop keyboard only)</li><li>Every 10 correct letters in a row adds a side: more sides = faster</li><li>A typo drops a side and resets your streak</li><li>Gaps and blocks marked ≥N slow you down if you have fewer sides</li><li>If the wall touches you, it's over</li></ul>
+<b>How to play</b><ul style="margin:6px 0 16px;padding-left:20px"><li>Type the words at the bottom (desktop keyboard only)</li><li>Every 10 correct letters in a row adds a side: more sides = faster</li><li>A typo drops a side and resets your streak</li><li>Gaps and blocks marked ≥N slow you down if you have fewer sides</li><li>If the wall touches you, it's over</li><li>Letters are shown in capitals; no need to hold Shift</li></ul>
 <button id="howto-go" style="font:inherit;padding:10px 24px;border:0;border-radius:8px;background:#ffd23f;color:#111;cursor:pointer">Got it (Enter)</button></div></div>
 <script>
 (function(){var o=document.getElementById('howto');
