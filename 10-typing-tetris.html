@@ -69,7 +69,7 @@ function lock(){
   spawn();
 }
 function press(k){
-  if(k===piece.ch){piece.y=dropY();score+=piece.y;lock();return}
+  if(k===piece.ch){const y0=piece.y;piece.y=dropY();score+=piece.y-y0;lock();return}
   bad=.3;combo=0;
   for(let i=0;i<2;i++){
     if(hits(piece.m,col(),piece.y+1))return lock();

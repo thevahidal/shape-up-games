@@ -29,11 +29,11 @@ function start() {
   pegs = []; popups = [];
   catcher = { x: W / 2, shape: 0, w: 90 };
   score = 0; lives = 3; combo = 0; t = 0; spawnT = 0.5; flash = 0;
-  state = 'play';
+  state = 'play'; moved = 1e9; lastX = W / 2;
 }
 
 function end() {
-  state = 'over';
+  state = 'over'; lockUntil = performance.now() + 350;
   if (score > best) { best = score; localStorage.setItem(KEY, best); }
 }
 
@@ -50,13 +50,16 @@ function update(dt) {
   if (state !== 'play') return;
   t += dt;
   const speed = 110 + t * 4;                       // fall speed ramps up
-  const rate = Math.max(0.35, 1.1 - t * 0.012);    // spawn gap shrinks
+  const rate = Math.max(0.7, 1.1 - t * 0.012);    // spawn gap shrinks
   spawnT -= dt;
   if (spawnT <= 0) {
-    spawnT = rate * (0.7 + Math.random() * 0.6);
+    const sinceLast = gapNow;
+    gapNow = spawnT = rate * (0.7 + Math.random() * 0.6);
     // later waves mix in more shape types
     const kinds = Math.min(4, 2 + Math.floor(t / 15));
-    pegs.push({ x: 40 + Math.random() * (W - 80), y: -30, shape: Math.floor(Math.random() * kinds), spin: Math.random() * 6, v: speed * (0.85 + Math.random() * 0.3) });
+    const reach = 420 * sinceLast * 0.8;
+    lastX = Math.max(40, Math.min(W - 40, lastX + (Math.random() * 2 - 1) * Math.max(reach, 60)));
+    pegs.push({ x: lastX, y: -30, shape: Math.floor(Math.random() * kinds), spin: Math.random() * 6, v: speed * (0.85 + Math.random() * 0.3) });
   }
   const dir = (keys.ArrowRight || keys.d || keys.l ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.j ? 1 : 0);
   catcher.x += dir * 420 * dt;
@@ -137,16 +140,16 @@ addEventListener('keydown', e => {
   if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
   if (e.repeat) return;
   keys[e.key] = true;
-  if (state !== 'play') { if (e.key === ' ' || e.key === 'Enter') start(); return; }
+  if (state !== 'play') { if ((e.key === ' ' || e.key === 'Enter') && performance.now() >= lockUntil) start(); return; }
   if ([' ', 'ArrowUp', 'ArrowDown', 'Enter', 'w', 's', 'i', 'k'].includes(e.key)) cycle();
 });
 addEventListener('keyup', e => keys[e.key] = false);
 
 function gameX(e) { return (e.clientX - cv.getBoundingClientRect().left) / scale; }
-let downX = 0, moved = 0;
+let downX = 0, moved = 1e9, lockUntil = 0, lastX = 0; var gapNow = 0.5;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
-  if (state !== 'play') { start(); return; }
+  if (state !== 'play') { if (performance.now() >= lockUntil) start(); return; }
   downX = gameX(e); moved = 0; catcher.x = downX;
 });
 cv.addEventListener('pointermove', e => {

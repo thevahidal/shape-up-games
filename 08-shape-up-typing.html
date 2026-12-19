@@ -44,7 +44,7 @@ function pickWord(){
   used.add(w);return w;
 }
 const speed=()=>45+Math.min(done*3.5,110)+time*.5;
-const wpm=()=>startT&&time>startT?Math.round(correct/5/((time-startT)/60)):0;
+const wpm=()=>startT&&time-startT>=3?Math.round(Math.max(correct-1,0)/5/((time-startT)/60)):0;
 const acc=()=>correct+typos?Math.round(100*correct/(correct+typos)):100;
 const mult=()=>(1+Math.min(wpm(),120)/40)*(1+Math.min(combo,30)/30);
 const active=()=>words.reduce((a,w)=>!a||w.x>a.x?w:a,null);

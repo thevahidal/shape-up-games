@@ -108,7 +108,7 @@ function land(p) {
   for (const s of sup) for (const v of wv(s)) if (Math.abs(v[1] - bottom) < 6) sx.push(v[0]);
   const s0 = sx.length ? Math.min(...sx) : bx0, s1 = sx.length ? Math.max(...sx) : bx1;
   const i0 = Math.max(bx0, s0), i1 = Math.min(bx1, s1);
-  const stable = i0 <= i1 && p.x >= i0 && p.x <= i1;
+  const stable = i0 <= i1 && p.x >= i0 - 6 && p.x <= i1 + 6;
   if (stable) {
     tower.push(p); placed++;
     const half = Math.max(1, (i1 - i0) / 2), ratio = 1 - Math.abs(p.x - (i0 + i1) / 2) / half;

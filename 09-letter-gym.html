@@ -18,7 +18,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>a.slice().sort(()=>Math.random()-.5);
 
 let best=+localStorage.getItem(KEY)||0;
-let state='title',overAt=0,p,obs,dist,wallX,time,txt,pos,bad,streak,correct,wrong,t0,genX,stumble,flash,newBest,score;
+let state='title',overAt=0,tEnd=0,p,obs,dist,wallX,time,txt,pos,bad,streak,correct,wrong,t0,genX,stumble,flash,newBest,score;
 const R=s=>12+s*1.6;
 const speedOf=s=>70+s*25;
 
@@ -26,13 +26,13 @@ function addWords(n,src){for(let i=0;i<n;i++)txt+=pick(src)+' '}
 function reset(){
   p={sides:3,rot:0};obs=[];dist=0;wallX=-220;time=0;score=0;
   txt='';shuffle(HOME).forEach(w=>txt+=w+' ');addWords(10,WORDS);
-  pos=0;bad=new Set();streak=0;correct=0;wrong=0;t0=0;genX=700;stumble=0;flash=0;newBest=false;state='play';
+  pos=0;bad=new Set();streak=0;correct=0;wrong=0;t0=0;tEnd=0;genX=700;stumble=0;flash=0;newBest=false;state='play';
 }
 function die(){
-  state='over';overAt=performance.now();score=Math.floor(dist/10);
+  state='over';overAt=tEnd=performance.now();score=Math.floor(dist/10);
   if(score>best){best=score;newBest=true;localStorage.setItem(KEY,best)}
 }
-function wpm(){return t0?Math.round(correct/5/Math.max((performance.now()-t0)/60000,1/60)):0}
+function wpm(){return t0?Math.round(correct/5/Math.max(((tEnd||performance.now())-t0)/60000,1/60)):0}
 function acc(){return correct+wrong?Math.round(100*correct/(correct+wrong)):100}
 
 function type(k){
@@ -141,8 +141,8 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
   if(state==='play'){
-    if(k.length===1){e.preventDefault();type(k)}
-  }else if(k===' '||k==='Enter'){
+    if(k.length===1){e.preventDefault();type(k.toLowerCase())}
+  }else if((k===' '||k==='Enter')&&!e.repeat){
     e.preventDefault();
     if(state==='title'||performance.now()-overAt>200)reset();
   }
